@@ -1,0 +1,16 @@
+{
+  "terminal.integrated.env.windows": {
+    "PATH": "${workspaceFolder}\\.local\\node-v24.24.0-win-x64;${env:PATH}"
+  },
+  "terminal.integrated.profiles.windows": {
+    "DDL PowerShell": {
+      "path": "${env:windir}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "args": [
+        "-NoExit",
+        "-Command",
+        "Set-Alias -Name npm -Value npm.cmd; Set-Alias -Name npx -Value npx.cmd"
+      ]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "DDL PowerShell"
+}

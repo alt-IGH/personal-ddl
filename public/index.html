@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="个人截止时间与待办清单">
+  <title>DDL</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#tasks">跳到任务清单</a>
+  <main id="app">
+    <header class="header">
+      <div class="brand"><h1 id="site-name">DDL</h1><span id="task-count" class="muted"></span></div>
+      <div class="header-actions">
+        <button id="sync-status" class="quiet sync" title="检查同步状态">正在读取</button>
+        <button id="open-settings" class="quiet">设置</button>
+        <button id="add-task" class="primary">＋ 新建</button>
+      </div>
+    </header>
+    <nav id="filters" aria-label="分类筛选" class="filters"></nav>
+    <div class="toolbar">
+      <label class="search"><span class="sr-only">搜索任务与备注</span><input id="search" type="search" placeholder="搜索任务" autocomplete="off"></label>
+      <label><span class="sr-only">排序方式</span><select id="sort"><option value="deadlineAsc">截止时间 ↑</option><option value="deadlineDesc">截止时间 ↓</option><option value="created">最近创建</option><option value="manual">手动排序</option></select></label>
+      <label class="check-label"><input id="group" type="checkbox"> 按分类分组</label>
+    </div>
+    <div id="conflict-banner" class="notice" hidden><span>有来自其他设备的修改，你的本地修改仍已保留。</span><button id="review-conflict">处理冲突</button></div>
+    <section id="tasks" aria-label="未完成任务" tabindex="-1"></section>
+    <details id="completed-section"><summary id="completed-summary">已完成</summary><section id="completed-tasks" aria-label="已完成任务"></section></details>
+    <footer class="footer"><span id="timezone-label"></span><span id="pending-label"></span></footer>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="task-form">
+      <div class="dialog-heading"><h2 id="editor-title">新建任务</h2><button type="button" data-close="editor" class="quiet" aria-label="关闭编辑">关闭</button></div>
+      <label>任务名称<input id="task-title" maxlength="300" required autocomplete="off"></label>
+      <div class="two-cols"><label>分类<select id="task-category"></select></label><label class="check-label"><input id="task-pinned" type="checkbox"> 置顶</label></div>
+      <label class="check-label"><input id="has-deadline" type="checkbox" checked> 设置截止时间</label>
+      <fieldset id="time-fields">
+        <legend>时间换算</legend>
+        <label>快捷输入<input id="quick-time" placeholder="252小时34分钟 / 2d3h / 明天" autocomplete="off"></label>
+        <div class="relative-inputs">
+          <label>天<input id="relative-days" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label>小时<input id="relative-hours" type="number" min="0" step="1" inputmode="numeric" placeholder="可填 252"></label>
+          <label>分钟<input id="relative-minutes" type="number" min="0" step="1" inputmode="numeric" placeholder="可填 90"></label>
+        </div>
+        <p id="relative-hint" class="hint">以输入时的当前时间换算；保存后截止时间固定。</p>
+        <div class="absolute-inputs">
+          <label>日期<input id="absolute-date" type="date" min="1970-01-01" max="9998-12-31"></label>
+          <label>时<input id="absolute-hour" type="number" min="0" max="23" step="1" inputmode="numeric"></label>
+          <label>分<input id="absolute-minute" type="number" min="0" max="59" step="1" inputmode="numeric"></label>
+        </div>
+        <label id="dst-label" hidden>回拨时间的两次出现<select id="dst-choice"><option value="">请选择</option><option value="earlier">第一次</option><option value="later">第二次</option></select></label>
+        <p id="absolute-preview" class="hint" aria-live="polite"></p>
+      </fieldset>
+      <div class="two-cols"><label>预计耗时（总分钟）<input id="task-estimate" type="number" min="1" max="52560000" step="1" placeholder="选填" inputmode="numeric"></label><label>重复<select id="task-repeat"><option value="none">不重复</option><option value="day">每天</option><option value="week">每周</option><option value="month">每月</option><option value="custom">自定义间隔</option></select></label></div>
+      <div id="custom-repeat" class="two-cols" hidden><label>每隔<input id="repeat-interval" type="number" min="1" max="10000" value="1" inputmode="numeric"></label><label>单位<select id="repeat-unit"><option value="day">天</option><option value="week">周</option><option value="month">月</option><option value="hour">小时</option><option value="minute">分钟</option></select></label></div>
+      <p id="repeat-hint" class="hint" hidden>完成后生成下一次；跳过已过去的周期。按当前时区的同一时分重复。</p>
+      <label>备注<textarea id="task-notes" rows="3" maxlength="20000" placeholder="选填"></textarea></label>
+      <p id="editor-error" class="error" role="alert"></p>
+      <div class="dialog-footer"><button type="button" id="delete-task" class="danger" hidden>删除任务</button><span class="spacer"></span><button type="button" data-close="editor">取消</button><button type="submit" class="primary">保存</button></div>
+      <p class="hint">Ctrl / ⌘ + Enter 保存 · Esc 关闭</p>
+    </form>
+  </dialog>
+  <dialog id="settings" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">设置</h2><button data-close="settings" class="quiet">完成</button></div>
+    <p class="hint">修改即预览，自动保存。</p>
+    <details open><summary>显示与排版</summary>
+      <div id="settings-preview" class="settings-preview" aria-label="显示效果预览"></div>
+      <label>显示设置保存方式<select id="display-scope"><option value="unified">所有设备统一同步</option><option value="separate">电脑和手机分别同步</option></select></label>
+      <p id="display-target" class="hint"></p>
+      <div id="display-controls"></div>
+      <button id="reset-display">恢复当前显示默认值</button>
+    </details>
+    <details><summary>名称与时区</summary><label>网站名称<input id="setting-name" maxlength="40"></label><label>时区<input id="setting-timezone" list="timezone-list" placeholder="Asia/Shanghai"></label><datalist id="timezone-list"><option value="Asia/Shanghai"><option value="Asia/Tokyo"><option value="Europe/London"><option value="America/New_York"><option value="UTC"></datalist><p class="hint">使用 IANA 时区名。修改时区只改变显示和后续输入，已有截止时间戳保持不变。</p></details>
+    <details><summary>分类管理</summary><div id="category-settings"></div><form id="category-form" class="inline-form"><input id="new-category" placeholder="新分类" maxlength="60" required aria-label="新分类名称"><input id="new-category-color" type="color" value="#686868" aria-label="新分类颜色"><button type="submit">添加</button></form><p class="hint">删除分类会保留任务，并显示为未分类。</p></details>
+    <details><summary>数据备份</summary><div class="backup-actions"><button id="export-data">导出完整 JSON</button><label class="file-button">选择备份文件<input id="import-file" type="file" accept="application/json,.json"></label></div><p class="hint">导出包括任务、完成记录、分类、删除标记及显示设置。导入前会校验并展示预览。任务资料与云端文件须另外备份，不包含在此 JSON 中。</p><div id="import-preview" hidden></div></details>
+    <p id="settings-error" class="error" role="alert"></p>
+  </dialog>
+  <dialog id="conflict-dialog" aria-labelledby="conflict-title"><div class="dialog-heading"><h2 id="conflict-title">处理同步冲突</h2><button data-close="conflict-dialog" class="quiet">稍后</button></div><p>其他设备已修改或删除这些记录。以下选择只处理相关修改，其余修改继续同步。</p><div id="conflict-content"></div><p class="hint">保留本地时，已经在服务器删除的项目会另存为新项目。重复任务及关联修改会一起处理。</p><div class="dialog-footer"><button id="conflict-server">使用服务器版本</button><button id="conflict-local" class="primary">保留本地版本</button></div></dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><h2 id="confirm-title">确认操作</h2><p id="confirm-message"></p><div class="dialog-footer"><button id="confirm-no">取消</button><button id="confirm-yes" class="primary">确认</button></div></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

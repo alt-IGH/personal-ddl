@@ -1,0 +1,17 @@
+{
+  "name": "personal-ddl",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.16" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs",
+    "cf:dev": "wrangler pages dev public",
+    "db:local": "wrangler d1 migrations apply ddl-personal --local",
+    "test:materials:cf": "node scripts/materials-smoke.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "devDependencies": { "wrangler": "4.172.1" }
+}

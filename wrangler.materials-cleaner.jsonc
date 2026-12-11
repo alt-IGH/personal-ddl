@@ -1,0 +1,9 @@
+{
+  "name": "ddl-materials-cleaner",
+  "main": "server/materials-cleaner.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": false,
+  "triggers": { "crons": ["17 * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "ddl-personal", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "r2_buckets": [{ "binding": "MATERIALS", "bucket_name": "replace-me-private-materials" }]
+}

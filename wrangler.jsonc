@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ddl-personal",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-12-10",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "ddl-personal",
+    "database_id": "00000000-0000-0000-0000-000000000000",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{ "binding": "MATERIALS", "bucket_name": "replace-me-private-materials" }],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "replace-me.cloudflareaccess.com",
+    "ACCESS_AUD": "REPLACE_WITH_APPLICATION_AUD",
+    "ALLOWED_EMAIL": "replace-me@example.com"
+  }
+}

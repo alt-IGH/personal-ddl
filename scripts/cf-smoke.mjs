@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import process from 'node:process';
+import { completionChanges } from '../public/lib/model.js';
+const base = process.env.DDL_LOCAL_URL || 'http://127.0.0.1:8789';
+if (!['127.0.0.1','localhost'].includes(new URL(base).hostname) || new URL(base).protocol !== 'http:') throw new Error('Smoke tests only run on a local HTTP emulator.');
+const request = async (path, options = {}) => fetch(new URL(path,base),options);
+const post = async op => {
+  const result = await request('/api/sync',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(op)});
+  assert.equal(result.status,200,await result.clone().text()); return result.json();
+};
+const operation = changes => ({id:crypto.randomUUID(),changes});
+const id = crypto.randomUUID(),now = Date.now();
+const data = {title:'本地 Cloudflare 模拟器验收',notes:'仅本地测试数据',category:'homework',deadline:now-3600000,estimateMinutes:90,completed:false,pinned:false,createdAt:now,modifiedAt:now,order:now,completionHistory:[],repeat:{unit:'day',interval:1,zone:'Asia/Shanghai',anchorDay:10},seriesId:id,occurrence:0};
+const create = operation([{kind:'task',id,data,baseVersion:0,deleted:false}]);
+assert.equal((await post(create)).accepted,true);
+assert.equal((await post(create)).records[0].version,1);
+const edit = operation([{kind:'task',id,data:{...data,title:'模拟器版本校验'},baseVersion:1,deleted:false}]);
+assert.equal((await post(edit)).accepted,true);
+assert.equal((await post(operation(edit.changes))).accepted,false);
+let snapshot = await (await request('/api/sync')).json();
+const current = snapshot.records.find(r=>r.id===id);
+const completion = operation(completionChanges(current,snapshot.records,now));
+assert.equal((await post(completion)).accepted,true);
+assert.equal((await post(completion)).accepted,true);
+snapshot = await (await request('/api/sync')).json();
+const next = snapshot.records.find(r=>r.id===`${id}:1`);
+assert.ok(next);assert.equal(next.version,1);assert.equal(snapshot.records.find(r=>r.id===id).data.completed,true);
+assert.equal((await post(operation([{kind:'task',id:next.id,data:next.data,baseVersion:1,deleted:true}]))).accepted,true);
+assert.equal((await post(operation([{kind:'task',id:next.id,data:next.data,baseVersion:0,deleted:false}]))).accepted,false);
+const crossOrigin = await request('/api/sync',{method:'POST',headers:{Origin:'https://invalid.example','Content-Type':'application/json'},body:JSON.stringify(create)});
+assert.equal(crossOrigin.status,403);
+const response = await request('/api/sync');assert.equal(response.headers.get('Cache-Control'),'no-store');
+const html = await request('/');assert.equal(html.status,200);assert.match(html.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+// Remove only this script's newly created test task through the real API.
+const done = snapshot.records.find(r=>r.id===id);
+await post(operation([{kind:'task',id,data:done.data,baseVersion:done.version,deleted:true}]));
+console.log('Cloudflare local smoke passed: Pages assets/headers, D1 writes, CAS conflict, idempotency, atomic recurrence, tombstones, same-origin API protection.');

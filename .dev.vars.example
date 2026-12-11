@@ -1,0 +1,2 @@
+# Only works on loopback URLs, never on a deployed hostname.
+LOCAL_DEV_AUTH_BYPASS=true
